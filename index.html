@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Дисциплина превыше всего</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+      background: linear-gradient(135deg, #ffd8be 0%, #f8fafc 45%, #bae6fd 100%);
+    }
+
+    /* Початковий екран з коробкою */
+    .start-stage {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 0 20px;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    body.blackout .start-stage {
+      opacity: 0;
+      transform: scale(0.85);
+      pointer-events: none;
+    }
+
+    .prompt-title {
+      font-size: clamp(26px, 6vw, 34px);
+      font-weight: 700;
+      color: #33293a;
+      margin-bottom: 8px;
+    }
+
+    .prompt-sub {
+      font-size: clamp(14px, 3.8vw, 16px);
+      color: #64596b;
+      margin-bottom: 28px;
+    }
+
+    /* Коробка */
+    .box-wrapper {
+      position: relative;
+      width: 170px;
+      height: 150px;
+      cursor: pointer;
+      transition: transform 0.3s ease;
+    }
+
+    .box-wrapper:hover, .box-wrapper:active {
+      transform: scale(1.06);
+    }
+
+    .box-lid {
+      position: absolute;
+      top: 10px;
+      left: -8px;
+      width: 186px;
+      height: 36px;
+      background: linear-gradient(135deg, #ffb49a, #f9a8d4, #93c5fd);
+      border-radius: 12px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+      z-index: 3;
+      transform-origin: left bottom;
+      transition: transform 0.6s ease;
+    }
+
+    .box-wrapper.opening .box-lid {
+      transform: rotate(-35deg) translate(-20px, -25px);
+    }
+
+    .box-lid::before, .box-body::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 0;
+      transform: translateX(-50%);
+      width: 24px;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.65);
+    }
+
+    .box-bow {
+      position: absolute;
+      top: -15px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 50px;
+      height: 19px;
+      border-radius: 50%;
+      border: 5px solid rgba(255, 255, 255, 0.9);
+    }
+
+    .box-body {
+      position: absolute;
+      bottom: 0;
+      width: 170px;
+      height: 110px;
+      background: linear-gradient(160deg, #ffcab0, #e0f2fe, #f5d0fe);
+      border-radius: 0 0 18px 18px;
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.18);
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    /* Чорний екран на весь в'юпорт */
+    .black-void {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      background: #000000;
+      z-index: 5;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.9s ease;
+    }
+
+    body.blackout .black-void {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Літаючі букви */
+    .star-letter {
+      position: fixed;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #ffffff;
+      text-shadow: 0 0 14px rgba(255, 255, 255, 0.75), 0 0 28px rgba(255, 255, 255, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, left, top, opacity;
+      z-index: 10;
+    }
+
+    .star-letter.meme-style {
+      color: #fde047;
+      text-shadow: 0 0 16px rgba(250, 204, 21, 0.8), 0 0 30px rgba(250, 204, 21, 0.4);
+    }
+
+    /* Сцена таймера в центрі */
+    .timer-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      padding: 0 16px;
+    }
+
+    .phrase-anchor {
+      width: 100%;
+      height: clamp(75px, 12vh, 95px);
+      margin-bottom: clamp(14px, 3vh, 24px);
+    }
+
+    .timer-subtitle {
+      font-size: clamp(15px, 4vw, 21px);
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #a1a1aa;
+      margin-bottom: clamp(14px, 2.5vh, 22px);
+      opacity: 0;
+      transform: translateY(15px);
+      transition: opacity 1.2s ease, transform 1.2s ease;
+      text-align: center;
+    }
+
+    .timer-subtitle.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Ряд цифр зворотного таймера */
+    .countdown-row {
+      display: flex;
+      gap: clamp(14px, 4vw, 34px);
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .time-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: clamp(64px, 18vw, 95px);
+    }
+
+    .digits-pair {
+      display: flex;
+      gap: 2px;
+    }
+
+    /* Кожна окрема цифра, що повільно вилітає з-за кута */
+    .flying-digit {
+      display: inline-block;
+      font-family: 'Segoe UI', monospace;
+      font-size: clamp(36px, 9.5vw, 60px);
+      font-weight: 800;
+      color: #ffffff;
+      text-shadow: 0 0 18px rgba(255, 255, 255, 0.45);
+      line-height: 1;
+      opacity: 0;
+      will-change: transform, opacity;
+      transition: transform 2.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 1.6s ease;
+    }
+
+    .unit-caption {
+      font-size: clamp(11px, 3vw, 14px);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #71717a;
+      margin-top: 8px;
+      opacity: 0;
+      transition: opacity 1.2s ease;
+    }
+
+    .unit-caption.visible {
+      opacity: 1;
+    }
+
+    /* Якір для фінальної фрази під таймером */
+    .meme-anchor {
+      width: 100%;
+      height: clamp(75px, 12vh, 95px);
+      margin-top: clamp(22px, 4vh, 36px);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Початкова коробка -->
+  <div class="start-stage" id="startStage">
+    <div class="prompt-title">Открой коробку</div>
+    <div class="prompt-sub">Нажми, чтобы увидеть главное</div>
+
+    <div class="box-wrapper" id="magicBox">
+      <div class="box-lid"><div class="box-bow"></div></div>
+      <div class="box-body"></div>
+    </div>
+  </div>
+
+  <!-- 2. Чорний екран на весь в'юпорт -->
+  <div class="black-void" id="blackVoid"></div>
+
+  <!-- 3. Фінальна сцена -->
+  <div class="timer-stage">
+    <div class="phrase-anchor" id="phraseAnchor"></div>
+
+    <div class="timer-subtitle" id="timerSubtitle">1.5 года осталось ждать</div>
+
+    <div class="countdown-row" id="countdownRow">
+      <div class="time-block">
+        <div class="digits-pair" id="pairDays"></div>
+        <span class="unit-caption" id="capDays">дней</span>
+      </div>
+      <div class="time-block">
+        <div class="digits-pair" id="pairHours"></div>
+        <span class="unit-caption" id="capHours">часов</span>
+      </div>
+      <div class="time-block">
+        <div class="digits-pair" id="pairMins"></div>
+        <span class="unit-caption" id="capMins">минут</span>
+      </div>
+      <div class="time-block">
+        <div class="digits-pair" id="pairSecs"></div>
+        <span class="unit-caption" id="capSecs">секунд</span>
+      </div>
+    </div>
+
+    <div class="meme-anchor" id="memeAnchor"></div>
+  </div>
+
+  <script>
+    const body = document.body;
+    const magicBox = document.getElementById('magicBox');
+    let opened = false;
+
+    // 1.5 року у мілісекундах
+    const ONE_AND_HALF_YEARS_MS = Math.round(547.5 * 24 * 60 * 60 * 1000);
+
+    const STORAGE_KEY = 'discipline_target_timestamp_v1';
+    let targetTimestamp = Number(localStorage.getItem(STORAGE_KEY));
+    if (!targetTimestamp || targetTimestamp <= Date.now()) {
+      targetTimestamp = Date.now() + ONE_AND_HALF_YEARS_MS;
+      localStorage.setItem(STORAGE_KEY, String(targetTimestamp));
+    }
+
+    function getRemainingParts() {
+      const diff = Math.max(0, targetTimestamp - Date.now());
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+      const secs = Math.floor((diff / 1000) % 60);
+
+      return {
+        days: String(days).padStart(3, '0'),
+        hours: String(hours).padStart(2, '0'),
+        mins: String(mins).padStart(2, '0'),
+        secs: String(secs).padStart(2, '0')
+      };
+    }
+
+    /* ============================================================
+       УНІВЕРСАЛЬНА ФУНКЦІЯ ПОВІЛЬНОГО ВИЛЬОТУ І ДОВГОГО КРУЖІННЯ БУКВ
+       ============================================================ */
+    function launchSwirlingPhrase(options) {
+      const {
+        lines,
+        anchorId,
+        extraClass,
+        onComplete
+      } = options;
+
+      const isMobile = window.innerWidth < 720;
+      const anchor = document.getElementById(anchorId);
+      const rect = anchor.getBoundingClientRect();
+      const centerX = window.innerWidth / 2;
+      const baseTopY = rect.top + (lines.length > 1 ? 6 : rect.height / 2);
+
+      const corners = [
+        { x: -45, y: -45, startAngle: -Math.PI * 0.75 },
+        { x: window.innerWidth + 45, y: -45, startAngle: -Math.PI * 0.25 },
+        { x: -45, y: window.innerHeight + 45, startAngle: Math.PI * 0.75 },
+        { x: window.innerWidth + 45, y: window.innerHeight + 45, startAngle: Math.PI * 0.25 }
+      ];
+
+      const letterObjs = [];
+      let globalIdx = 0;
+
+      lines.forEach((lineText, rowIdx) => {
+        const chars = lineText.split('');
+        const spacing = isMobile
+          ? Math.min(22, (window.innerWidth - 32) / chars.length)
+          : Math.min(26, (window.innerWidth - 40) / chars.length);
+
+        const rowStartX = centerX - ((chars.length - 1) * spacing) / 2;
+        const rowTargetY = baseTopY + rowIdx * 36;
+
+        chars.forEach((ch, colIdx) => {
+          const el = document.createElement('span');
+          el.className = 'star-letter' + (extraClass ? ` ${extraClass}` : '');
+          el.textContent = ch === ' ' ? '\u00A0' : ch;
+          el.style.fontSize = isMobile ? '22px' : '30px';
+          document.body.appendChild(el);
+
+          const corner = corners[globalIdx % 4];
+          letterObjs.push({
+            el,
+            index: globalIdx,
+            startX: corner.x,
+            startY: corner.y,
+            angle: corner.startAngle + (globalIdx * 0.22),
+            orbitRadiusX: Math.min(250, window.innerWidth * 0.38) + (globalIdx % 3) * 18,
+            orbitRadiusY: isMobile ? 80 + (globalIdx % 3) * 15 : 105 + (globalIdx % 3) * 20,
+            targetX: rowStartX + colIdx * spacing - (isMobile ? 7 : 9),
+            targetY: rowTargetY,
+            lockProgress: 0
+          });
+          globalIdx++;
+        });
+      });
+
+      // Повільніший виліт і довше кружіння
+      const perLetterSpawnDelay = 250; // інтервал вильоту кожної букви
+      const totalSpawnTime = letterObjs.length * perLetterSpawnDelay;
+      const swirlHoldTime = 4600; // довго кружляють навколо центру
+      const formationStartTime = totalSpawnTime + swirlHoldTime;
+      const totalLockDuration = formationStartTime + letterObjs.length * 110 + 1300;
+
+      const animStart = performance.now();
+      let callbackFired = false;
+
+      function animateLetters(now) {
+        const elapsed = now - animStart;
+
+        letterObjs.forEach((item) => {
+          const spawnTime = item.index * perLetterSpawnDelay;
+          if (elapsed < spawnTime) return;
+
+          const aliveTime = elapsed - spawnTime;
+          item.el.style.opacity = Math.min(1, aliveTime / 750);
+
+          // Плавне кружіння по орбіті
+          item.angle += 0.022;
+          const orbitCenterY = window.innerHeight * 0.46;
+          const orbitX = centerX + Math.cos(item.angle) * item.orbitRadiusX - 8;
+          const orbitY = orbitCenterY + Math.sin(item.angle) * item.orbitRadiusY;
+
+          // Повільний переліт з кута на орбіту (2.6 секунди)
+          const enterRatio = Math.min(1, aliveTime / 2600);
+          const easeEnter = 1 - Math.pow(1 - enterRatio, 3);
+          const curSwirlX = item.startX + (orbitX - item.startX) * easeEnter;
+          const curSwirlY = item.startY + (orbitY - item.startY) * easeEnter;
+
+          const spinDeg = (1 - item.lockProgress) * Math.sin(item.angle * 2) * 20;
+          const scaleVal = 0.85 + 0.25 * Math.sin(item.angle) * (1 - item.lockProgress);
+
+          // Повільне шикування у ряд
+          const myLockStart = formationStartTime + item.index * 110;
+          if (elapsed > myLockStart) {
+            item.lockProgress = Math.min(1, (elapsed - myLockStart) / 1300);
+          }
+
+          const easeLock = 1 - Math.pow(1 - item.lockProgress, 3);
+          const finalX = curSwirlX + (item.targetX - curSwirlX) * easeLock;
+          const finalY = curSwirlY + (item.targetY - curSwirlY) * easeLock;
+
+          item.el.style.left = `${finalX}px`;
+          item.el.style.top = `${finalY}px`;
+          item.el.style.transform = `rotate(${spinDeg}deg) scale(${scaleVal})`;
+        });
+
+        if (!callbackFired && elapsed >= totalLockDuration) {
+          callbackFired = true;
+          if (onComplete) onComplete();
+        }
+
+        requestAnimationFrame(animateLetters);
+      }
+
+      requestAnimationFrame(animateLetters);
+    }
+
+    /* ============================================================
+       КРОК 1: ВІДКРИТТЯ КОРОБКИ -> ЧОРНИЙ ЕКРАН -> ПАУЗА 2.5 СЕКУНДИ
+       ============================================================ */
+    magicBox.addEventListener('click', () => {
+      if (opened) return;
+      opened = true;
+
+      magicBox.classList.add('opening');
+
+      setTimeout(() => {
+        body.classList.add('blackout');
+
+        setTimeout(() => {
+          const isMobile = window.innerWidth < 720;
+          launchSwirlingPhrase({
+            lines: isMobile ? ["ДИСЦИПЛИНА", "ПРЕВЫШЕ ВСЕГО"] : ["ДИСЦИПЛИНА ПРЕВЫШЕ ВСЕГО"],
+            anchorId: 'phraseAnchor',
+            extraClass: '',
+            onComplete: () => {
+              launchOneByOneCountdownDigits();
+            }
+          });
+        }, 2500);
+
+      }, 450);
+    });
+
+    /* ============================================================
+       КРОК 2: ПОВІЛЬНИЙ ВИЛІТ ЦИФР ПО ОДНІЙ З КУТІВ + ТАЙМЕР
+       ============================================================ */
+    function launchOneByOneCountdownDigits() {
+      const subtitle = document.getElementById('timerSubtitle');
+      subtitle.classList.add('visible');
+
+      const initialParts = getRemainingParts();
+
+      const groups = [
+        { pairId: 'pairDays',  capId: 'capDays',  val: initialParts.days },
+        { pairId: 'pairHours', capId: 'capHours', val: initialParts.hours },
+        { pairId: 'pairMins',  capId: 'capMins',  val: initialParts.mins },
+        { pairId: 'pairSecs',  capId: 'capSecs',  val: initialParts.secs }
+      ];
+
+      const cornerOffsets = [
+        'translate(-75vw, -65vh) rotate(-35deg) scale(0.4)',
+        'translate(75vw, -65vh) rotate(35deg) scale(0.4)',
+        'translate(-75vw, 65vh) rotate(35deg) scale(0.4)',
+        'translate(75vw, 65vh) rotate(-35deg) scale(0.4)'
+      ];
+
+      const allDigitSpans = [];
+      let digitCounter = 0;
+
+      groups.forEach((grp) => {
+        const container = document.getElementById(grp.pairId);
+        const caption = document.getElementById(grp.capId);
+
+        grp.val.split('').forEach((digitChar) => {
+          const span = document.createElement('span');
+          span.className = 'flying-digit';
+          span.textContent = digitChar;
+          span.style.transform = cornerOffsets[digitCounter % 4];
+          container.appendChild(span);
+
+          allDigitSpans.push({ span, caption, index: digitCounter });
+          digitCounter++;
+        });
+      });
+
+      // Повільний виліт по одній цифрі з інтервалом 420 мс
+      const perDigitDelay = 420;
+      allDigitSpans.forEach((item) => {
+        setTimeout(() => {
+          item.span.style.opacity = '1';
+          item.span.style.transform = 'translate(0, 0) rotate(0deg) scale(1)';
+          item.caption.classList.add('visible');
+        }, 300 + item.index * perDigitDelay);
+      });
+
+      const allLandedDelay = 300 + allDigitSpans.length * perDigitDelay + 2200;
+
+      // Запускаємо живий відлік секунд і після паузи випускаємо фінальні букви
+      setTimeout(() => {
+        setInterval(() => {
+          const nowParts = getRemainingParts();
+          const fullStr = nowParts.days + nowParts.hours + nowParts.mins + nowParts.secs;
+          allDigitSpans.forEach((item, idx) => {
+            if (fullStr[idx] !== undefined) {
+              item.span.textContent = fullStr[idx];
+            }
+          });
+        }, 1000);
+
+        // КРОК 3: Виліт фінальних букв після того, як усе стало на місця
+        setTimeout(() => {
+          const isMobile = window.innerWidth < 720;
+          launchSwirlingPhrase({
+            lines: isMobile
+              ? ["лох саси гы", "пепе шнейне ватафа 52"]
+              : ["лох саси гы пепе шнейне ватафа 52"],
+            anchorId: 'memeAnchor',
+            extraClass: 'meme-style',
+            onComplete: null
+          });
+        }, 1400);
+
+      }, allLandedDelay);
+    }
+  </script>
+
+</body>
+</html>
